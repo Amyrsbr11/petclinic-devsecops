@@ -61,7 +61,7 @@ jobs:
             -Dsonar.java.binaries=api/target/classes
             -Dsonar.coverage.jacoco.xmlReportPaths=api/target/site/jacoco/jacoco.xml
             -Dsonar.qualitygate.wait=true
-            -Dsonar.coverage.exclusions=**/*.ps1,**/*.shgit add .zap .github/workflows/ci.yml
+            -Dsonar.coverage.exclusions=**/*.ps1,**/*.sh
 
 
   # 3. DAST : l'API tourne réellement (PostgreSQL + PetClinic) et OWASP ZAP l'attaque
