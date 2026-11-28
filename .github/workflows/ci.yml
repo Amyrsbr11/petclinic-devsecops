@@ -61,12 +61,53 @@ jobs:
             -Dsonar.java.binaries=api/target/classes
             -Dsonar.coverage.jacoco.xmlReportPaths=api/target/site/jacoco/jacoco.xml
             -Dsonar.qualitygate.wait=true
-            -Dsonar.coverage.exclusions=**/*.ps1,**/*.sh
+            -Dsonar.coverage.exclusions=**/*.ps1,**/*.shgit add .zap .github/workflows/ci.yml
 
-  # 3. Image : build, Trivy, publication GHCR, SBOM (Syft), signature (Cosign keyless)
+
+  # 3. DAST : l'API tourne réellement (PostgreSQL + PetClinic) et OWASP ZAP l'attaque
+  #    à partir de sa spécification OpenAPI. Une vulnérabilité critique bloque la publication de l'image.
+  dast:
+    name: DAST (OWASP ZAP API scan)
+    needs: code
+    runs-on: ubuntu-latest
+    env:
+      # Valeurs factices propres à la CI (aucun secret réel, stack éphémère)
+      POSTGRES_PASSWORD: ci-ephemeral-db
+      GRAFANA_ADMIN_PASSWORD: unused-in-ci
+      TELEGRAM_CHAT_ID: "0"
+      TELEGRAM_BOT_TOKEN: unused-in-ci
+    steps:
+      - uses: actions/checkout@v5
+      - name: Démarrage de l'API (PostgreSQL + PetClinic)
+        run: |
+          docker compose up -d --build db api
+          for i in $(seq 1 60); do
+            curl -sf -o /dev/null http://localhost:8080/petclinic/api/owners && break
+            sleep 5
+          done
+          curl -sf -o /dev/null http://localhost:8080/petclinic/api/owners
+      - name: Scan OWASP ZAP (mode API, spécification OpenAPI)
+        run: |
+          mkdir -p zap && chmod 777 zap
+          cp api/src/main/resources/openapi.yml .zap/rules.tsv zap/
+          docker run --rm --network petclinic_backend -v "$PWD/zap:/zap/wrk:rw" \
+            ghcr.io/zaproxy/zaproxy:2.16.1 zap-api-scan.py \
+            -t /zap/wrk/openapi.yml -f openapi -O http://api:9966 \
+            -c rules.tsv -I -r zap-report.html -J zap-report.json
+      - name: Rapport ZAP (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zap-report
+          path: zap/zap-report.*
+      - name: Arrêt de la stack
+        if: always()
+        run: docker compose down -v
+
+  # 4. Image : build, Trivy, publication GHCR, SBOM (Syft), signature (Cosign keyless)
   image:
     name: Image (build, Trivy, GHCR, SBOM, Cosign)
-    needs: code
+    needs: [code, dast]
     runs-on: ubuntu-latest
     permissions:
       contents: read

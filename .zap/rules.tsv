@@ -1,0 +1,10 @@
+# Politique du scan ZAP : les règles marquées FAIL bloquent le pipeline.
+# Format : ID<TAB>ACTION<TAB>(nom). Les autres règles restent en WARN (rapport seulement).
+40018	FAIL	(SQL Injection)
+40012	FAIL	(Cross Site Scripting - Reflected)
+40014	FAIL	(Cross Site Scripting - Persistent)
+90020	FAIL	(Remote OS Command Injection)
+6	FAIL	(Path Traversal)
+7	FAIL	(Remote File Inclusion)
+90019	FAIL	(Server Side Code Injection)
+40003	FAIL	(CRLF Injection)
