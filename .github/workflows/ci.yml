@@ -71,13 +71,16 @@ jobs:
     needs: code
     runs-on: ubuntu-latest
     env:
-      # Valeurs factices propres à la CI (aucun secret réel, stack éphémère)
-      POSTGRES_PASSWORD: ci-ephemeral-db
-      GRAFANA_ADMIN_PASSWORD: unused-in-ci
-      TELEGRAM_CHAT_ID: "0"
-      TELEGRAM_BOT_TOKEN: unused-in-ci
+      TELEGRAM_CHAT_ID: "0"   # Alertmanager n'est pas démarré dans ce job
     steps:
       - uses: actions/checkout@v5
+      - name: Secrets éphémères (générés aléatoirement, détruits avec le job)
+        run: |
+          for v in POSTGRES_PASSWORD GRAFANA_ADMIN_PASSWORD TELEGRAM_BOT_TOKEN; do
+            value=$(openssl rand -hex 24)
+            echo "::add-mask::$value"
+            echo "$v=$value" >> "$GITHUB_ENV"
+          done
       - name: Démarrage de l'API (PostgreSQL + PetClinic)
         run: |
           docker compose up -d --build db api
@@ -88,8 +91,9 @@ jobs:
           curl -sf -o /dev/null http://localhost:8080/petclinic/api/owners
       - name: Scan OWASP ZAP (mode API, spécification OpenAPI)
         run: |
-          mkdir -p zap && chmod 777 zap
+          mkdir -p zap
           cp api/src/main/resources/openapi.yml .zap/rules.tsv zap/
+          sudo chown -R 1000:1000 zap   # dossier attribué à l'utilisateur non-root du conteneur ZAP
           docker run --rm --network petclinic_backend -v "$PWD/zap:/zap/wrk:rw" \
             ghcr.io/zaproxy/zaproxy:2.16.1 zap-api-scan.py \
             -t /zap/wrk/openapi.yml -f openapi -O http://api:9966 \
