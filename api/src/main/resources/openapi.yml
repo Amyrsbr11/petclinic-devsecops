@@ -1984,7 +1984,8 @@ components:
           type: string
           maxLength: 80
           minLength: 1
-          pattern: "^[\\p{L}][\\p{L}\\s\\-&/]{0,79}$"
+          # DevSecOps (constat ZAP) : '/' retiré (path traversal)
+          pattern: '^[\p{L}][\p{L}\s\-&]{0,79}$'
           example: radiology
       required:
         - id
@@ -2016,7 +2017,8 @@ components:
           type: string
           minLength: 1
           maxLength: 255
-          pattern: '[\s\S]*\S[\s\S]*'
+          # DevSecOps (constat ZAP) : adresse en liste blanche (XSS persistant, path traversal)
+          pattern: '^(?=.*\S)[\p{L}\p{N} .,''#\-]{1,255}$'
           example: '110 W. Liberty St.'
         city:
           title: City
@@ -2024,7 +2026,8 @@ components:
           type: string
           minLength: 1
           maxLength: 80
-          pattern: '[\s\S]*\S[\s\S]*'
+          # DevSecOps (constat ZAP) : ville : lettres, espace, point, apostrophe, tiret
+          pattern: '^[\p{L}][\p{L} .''\-]{0,79}$'
           example: Madison
         telephone:
           title: Telephone number
@@ -2282,7 +2285,8 @@ components:
           type: string
           minLength: 1
           maxLength: 255
-          pattern: '[\s\S]*\S[\s\S]*'
+          # DevSecOps (constat ZAP) : description sans balises HTML (XSS persistant)
+          pattern: '^(?=.*\S)[^<>]{1,255}$'
           example: 'rabies shot'
       required:
         - date
