@@ -165,3 +165,5 @@ Pour la même raison, Gitleaks et Cosign tournent dans des conteneurs plutôt qu
 Modifications apportées : port de management, export Prometheus, suppression des comptes de démonstration, validation renforcée dans `openapi.yml`.
 
 
+
+
