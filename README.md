@@ -163,3 +163,5 @@ Pour la même raison, Gitleaks et Cosign tournent dans des conteneurs plutôt qu
 
 `api/` provient de [spring-petclinic-rest](https://github.com/spring-petclinic/spring-petclinic-rest) (commit `3c1dadd3`), sous licence Apache 2.0 (`api/LICENSE.txt`).
 Modifications apportées : port de management, export Prometheus, suppression des comptes de démonstration, validation renforcée dans `openapi.yml`.
+
+
